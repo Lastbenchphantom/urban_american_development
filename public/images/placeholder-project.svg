@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" role="img" aria-label="Project image unavailable">
+  <rect width="800" height="480" fill="#f1f5f9"/>
+  <rect x="330" y="150" width="140" height="160" rx="8" fill="#e2e8f0" stroke="#94a3b8"/>
+  <rect x="350" y="180" width="28" height="28" fill="#cbd5e1"/>
+  <rect x="390" y="180" width="28" height="28" fill="#cbd5e1"/>
+  <rect x="430" y="180" width="20" height="28" fill="#cbd5e1"/>
+  <rect x="350" y="220" width="28" height="28" fill="#cbd5e1"/>
+  <rect x="390" y="220" width="28" height="28" fill="#cbd5e1"/>
+  <rect x="430" y="220" width="20" height="28" fill="#cbd5e1"/>
+  <rect x="378" y="268" width="36" height="42" fill="#94a3b8"/>
+  <text x="400" y="360" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">Image unavailable</text>
+</svg>
