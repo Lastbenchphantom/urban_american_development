@@ -1,0 +1,25 @@
+name: Materialize UADCL implementation
+on:
+  push:
+    branches:
+      - feat/production-backend
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: ${{ github.event.head_commit.message == 'Materialize UADCL implementation archive' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/production-backend
+      - name: Restore implementation files
+        run: |
+          cat .uadcl-chunks/chunk_* > /tmp/uadcl-patch.tar.gz
+          tar -xzf /tmp/uadcl-patch.tar.gz -C .
+          rm -rf .uadcl-chunks .github/workflows/materialize-uadcl.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply UADCL production implementation"
+          git push origin HEAD:feat/production-backend
