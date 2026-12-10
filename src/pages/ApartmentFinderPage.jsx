@@ -5,10 +5,12 @@ import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PROJECTS, getProjectBySlug } from "../data/projects";
-import { DEMONSTRATION_UNITS } from "../data/apartments";
+import { useUnits, useProjects } from "../hooks/useCatalogue";
+import { LoadingState } from "../components/ui/LoadingState";
 import { ApartmentFilters } from "../components/projects/ApartmentFilters";
 import { Search } from "lucide-react";
+
+const EMPTY_LIST = [];
 
 export function ApartmentFinderPage() {
   const [query, setQuery] = useState("");
@@ -18,17 +20,10 @@ export function ApartmentFinderPage() {
   const [sizeMax, setSizeMax] = useState("");
   const [sort, setSort] = useState("size-asc");
 
-  const allUnits = useMemo(() => {
-    const units = [];
-    for (const slug in DEMONSTRATION_UNITS) {
-      const p = getProjectBySlug(slug);
-      if (!p) continue;
-      for (const u of DEMONSTRATION_UNITS[slug]) {
-        units.push({ ...u, projectSlug: slug, projectName: p.name });
-      }
-    }
-    return units;
-  }, []);
+  const { data: loadedUnits, loading, error } = useUnits();
+  const { data: loadedProjects, error: projectError } = useProjects();
+  const allUnits = loadedUnits || EMPTY_LIST;
+  const projectRows = loadedProjects || EMPTY_LIST;
 
   const filtered = useMemo(() => {
     return allUnits
@@ -96,7 +91,7 @@ export function ApartmentFinderPage() {
           sort={sort}
           setSort={setSort}
           onReset={onReset}
-          projects={PROJECTS.filter((p) => p.category === "ongoing")}
+          projects={projectRows.filter((p) => p.category === "ongoing")}
         />
 
         <div className="flex justify-between items-end mb-6">
@@ -105,7 +100,11 @@ export function ApartmentFinderPage() {
           </p>
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <LoadingState />
+        ) : error || projectError ? (
+          <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-rose-700">Apartment catalogue could not be loaded: {error?.message || projectError?.message}</div>
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Search className="w-12 h-12 text-slate-400 mx-auto mb-4" />}
             title="No units found"
@@ -150,7 +149,7 @@ export function ApartmentFinderPage() {
                   </p>
                 </div>
                 <p className="text-xs text-slate-400 mb-4 uppercase tracking-wider">
-                  Demonstration unit — not verified inventory
+                  {u.demonstration ? "Demonstration unit — not verified inventory" : "Published unit — confirm availability with our team"}
                 </p>
                 <Button asChild variant="outline" size="sm" className="w-full">
                   <Link to={`/projects/${u.projectSlug}`}>

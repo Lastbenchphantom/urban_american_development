@@ -5,22 +5,28 @@ import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
-import { NEWS, NEWS_CATEGORIES } from "../data/news";
+import { NEWS_CATEGORIES } from "../data/news";
+import { useNews } from "../hooks/useCatalogue";
+import { LoadingState } from "../components/ui/LoadingState";
 import { Search } from "lucide-react";
+
+const EMPTY_LIST = [];
 
 export function NewsPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const { data: articles, loading, error } = useNews();
+  const newsRows = articles || EMPTY_LIST;
 
   const filtered = useMemo(() => {
-    return NEWS.filter((n) => {
+    return newsRows.filter((n) => {
       const matchQuery =
         n.title.toLowerCase().includes(query.toLowerCase()) ||
         (n.summary || "").toLowerCase().includes(query.toLowerCase());
       const matchCat = !category || n.category === category;
       return matchQuery && matchCat;
     });
-  }, [query, category]);
+  }, [query, category, newsRows]);
 
   const onReset = () => {
     setQuery("");
@@ -42,10 +48,8 @@ export function NewsPage() {
           align="left"
         />
         <p className="text-slate-600 leading-relaxed mb-10 max-w-2xl">
-          The official website does not publish a current news feed. The
-          articles below are demonstration content used to make the news
-          section functional. They are not verified company announcements and
-          will be replaced before publication.
+          Company updates published by Urban American Development appear here.
+          Contact the company for confirmation of any announcement or event.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
@@ -77,7 +81,11 @@ export function NewsPage() {
           </Button>
         </div>
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <LoadingState />
+        ) : error ? (
+          <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-rose-700">News could not be loaded: {error.message}</div>
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Search className="w-12 h-12 text-slate-400 mx-auto mb-4" />}
             title="No articles found"
@@ -112,10 +120,8 @@ export function NewsPage() {
                   )}
                 </div>
                 <div className="p-5 flex flex-col">
-                  <span
-                    className="text-xs font-semibold text-navy-700 uppercase tracking-wider mb-2"
-                  >
-                    {article.category}
+                  <span className="text-xs font-semibold text-navy-700 uppercase tracking-wider mb-2">
+                    {article.category}{article.demonstration ? " · Sample" : ""}
                   </span>
                   <Link
                     to={`/news/${article.slug}`}

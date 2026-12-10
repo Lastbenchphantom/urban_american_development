@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../services/publicSubmissions";
+import { ConsentFields } from "./ConsentFields";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -15,12 +17,13 @@ const validate = (values) => {
   if (!values.phone.trim()) errors.phone = "Phone number is required.";
   if (!values.landType.trim()) errors.landType = "Please select land type.";
   if (!values.message.trim()) errors.message = "Please describe your land/requirement.";
+  if (!values.consent) errors.consent = "Please accept the privacy notice.";
   return errors;
 };
 
 export function LandownerForm() {
   const [status, setStatus] = useState(null);
-  const defaults = { name: "", email: "", phone: "", landType: "", location: "", area: "", message: "" };
+  const defaults = { name: "", email: "", phone: "", landType: "", location: "", area: "", message: "", consent: false, website: "" };
 
   const {
     values,
@@ -28,15 +31,17 @@ export function LandownerForm() {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
+  } = useFormValidation(defaults, validate, async (values) => {
     setStatus({ type: "info", message: "Submitting..." });
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your landowner enquiry has not been sent to Urban American Development Company.",
+    try {
+      const result = await submitPublicForm("landowner", {
+        ...values,
+        sourcePage: window.location.pathname,
       });
-    }, 800);
+      setStatus({ type: "success", message: result.message });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
 
   const LAND_TYPES = [
@@ -116,6 +121,7 @@ export function LandownerForm() {
         Specific land-sharing ratios, returns, or contractual terms are not
         promised here and will be discussed on a case-by-case basis.
       </p>
+      <ConsentFields values={values} onChange={handleChange} error={errors.consent} />
       <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
         {submitting ? "Sending..." : "Submit Enquiry"}
       </Button>
@@ -125,7 +131,9 @@ export function LandownerForm() {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-rose-50 text-rose-700 border border-rose-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"

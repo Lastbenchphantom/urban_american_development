@@ -4,11 +4,16 @@ import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
-import { NEWS, getArticleBySlug } from "../data/news";
+import { useArticle, useNews } from "../hooks/useCatalogue";
+import { LoadingState } from "../components/ui/LoadingState";
 
 export function NewsDetailPage() {
   const { slug } = useParams();
-  const article = getArticleBySlug(slug || "");
+  const { data: article, loading, error } = useArticle(slug || "");
+  const { data: news } = useNews();
+
+  if (loading) return <Container className="py-20"><LoadingState /></Container>;
+  if (error) return <Container className="py-20"><div role="alert" className="rounded-xl bg-rose-50 p-6 text-rose-700">Article could not be loaded: {error.message}</div></Container>;
 
   if (!article) {
     return (
@@ -30,7 +35,7 @@ export function NewsDetailPage() {
     );
   }
 
-  const related = NEWS.filter((n) => n.id !== article.id && n.category === article.category).slice(0, 3);
+  const related = (news || []).filter((n) => n.id !== article.id && n.category === article.category).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-white">

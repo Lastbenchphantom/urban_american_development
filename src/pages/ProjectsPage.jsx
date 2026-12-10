@@ -3,25 +3,31 @@ import { Container } from "../components/layout/Container";
 import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
-import { PROJECTS, PROJECT_CATEGORIES } from "../data/projects";
+import { PROJECT_CATEGORIES } from "../data/projects";
+import { useProjects } from "../hooks/useCatalogue";
+import { LoadingState } from "../components/ui/LoadingState";
 import { ProjectCard } from "../components/projects/ProjectCard";
 import { ProjectFilters } from "../components/projects/ProjectFilters";
 import { EmptyState } from "../components/ui/EmptyState";
 import { Search } from "lucide-react";
 
+const EMPTY_LIST = [];
+
 export function ProjectsPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const { data: projects, loading, error } = useProjects();
+  const projectRows = projects || EMPTY_LIST;
 
   const filtered = useMemo(() => {
-    return PROJECTS.filter((p) => {
+    return projectRows.filter((p) => {
       const matchQuery =
         p.name.toLowerCase().includes(query.toLowerCase()) ||
         (p.location || "").toLowerCase().includes(query.toLowerCase());
       const matchCat = !category || p.category === category;
       return matchQuery && matchCat;
     });
-  }, [query, category]);
+  }, [query, category, projectRows]);
 
   const onReset = () => {
     setQuery("");
@@ -57,7 +63,13 @@ export function ProjectsPage() {
           onReset={onReset}
         />
 
-        {filtered.length === 0 ? (
+        {loading ? (
+          <LoadingState />
+        ) : error ? (
+          <div className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-rose-700" role="alert">
+            Project catalogue could not be loaded: {error.message}
+          </div>
+        ) : filtered.length === 0 ? (
           <EmptyState
             icon={<Search className="w-12 h-12 text-slate-400 mx-auto mb-4" />}
             title="No projects found"

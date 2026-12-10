@@ -4,15 +4,18 @@ import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PROJECTS } from "../data/projects";
-import { NEWS } from "../data/news";
+import { useProjects, useNews } from "../hooks/useCatalogue";
 import { Search } from "lucide-react";
 
 export function SearchPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const query = (searchParams.get("q") || "").toLowerCase().trim();
+  const { data: projects, loading: projectsLoading, error: projectsError } = useProjects();
+  const { data: news, loading: newsLoading, error: newsError } = useNews();
+  const projectRows = projects || [];
+  const newsRows = news || [];
 
-  const projectResults = PROJECTS.filter((p) => {
+  const projectResults = projectRows.filter((p) => {
     if (!query) return false;
     return (
       p.name.toLowerCase().includes(query) ||
@@ -21,7 +24,7 @@ export function SearchPage() {
     );
   });
 
-  const newsResults = NEWS.filter((n) => {
+  const newsResults = newsRows.filter((n) => {
     if (!query) return false;
     return (
       n.title.toLowerCase().includes(query) ||
@@ -48,12 +51,25 @@ export function SearchPage() {
           <input
             type="search"
             placeholder="Search projects, news, and more"
-            defaultValue={query}
+            value={searchParams.get("q") || ""}
+            onChange={(event) => {
+              const next = new URLSearchParams(searchParams);
+              const value = event.target.value;
+              if (value) next.set("q", value);
+              else next.delete("q");
+              setSearchParams(next, { replace: true });
+            }}
             className="w-full pl-11 pr-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-900"
           />
         </div>
 
-        {query === "" ? (
+        {(projectsLoading || newsLoading) ? (
+          <p className="py-8 text-slate-500">Searching the catalogue…</p>
+        ) : (projectsError || newsError) ? (
+          <div role="alert" className="rounded-xl bg-rose-50 p-5 text-rose-700">
+            Search data could not be loaded: {projectsError?.message || newsError?.message}
+          </div>
+        ) : query === "" ? (
           <div className="text-center py-20">
             <p className="text-slate-500 mb-6">Enter a search term above.</p>
             <Button asChild variant="outline">

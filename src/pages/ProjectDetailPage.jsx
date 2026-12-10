@@ -5,9 +5,11 @@ import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
-import { PROJECTS, getProjectBySlug } from "../data/projects";
+import { useProject, useProjects } from "../hooks/useCatalogue";
+import { LoadingState } from "../components/ui/LoadingState";
 import { ProjectGallery } from "../components/projects/ProjectGallery";
 import { ProjectEnquiryForm } from "../components/forms/ProjectEnquiryForm";
+import { SiteVisitForm } from "../components/forms/SiteVisitForm";
 import { FAQS } from "../data/faqs";
 import { ExternalLink, MapPin, Building2 } from "lucide-react";
 
@@ -24,7 +26,16 @@ const PROJECT_IMAGES = {
 
 export function ProjectDetailPage() {
   const { slug } = useParams();
-  const project = getProjectBySlug(slug || "");
+  const { data: project, loading, error } = useProject(slug || "");
+  const { data: projects } = useProjects();
+
+  if (loading) {
+    return <Container className="py-20"><LoadingState /></Container>;
+  }
+
+  if (error) {
+    return <Container className="py-20"><div role="alert" className="rounded-xl bg-rose-50 p-6 text-rose-700">Project details could not be loaded: {error.message}</div></Container>;
+  }
 
   if (!project) {
     return (
@@ -46,8 +57,8 @@ export function ProjectDetailPage() {
     );
   }
 
-  const images = PROJECT_IMAGES[project.slug] || [];
-  const related = PROJECTS.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 3);
+  const images = project.gallery?.length ? project.gallery : (PROJECT_IMAGES[project.slug] || (project.image ? [{ src: project.image, alt: project.imageAlt || project.name }] : []));
+  const related = (projects || []).filter((p) => p.id !== project.id && p.category === project.category).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-white">
@@ -185,7 +196,12 @@ export function ProjectDetailPage() {
 
               <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h3 className="text-lg font-bold text-navy-900 mb-4">Enquire About {project.name}</h3>
-                <ProjectEnquiryForm project={project.name} />
+                <ProjectEnquiryForm project={project.name} projectSlug={project.slug} />
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-navy-900 mb-4">Request a Site Visit</h3>
+                <SiteVisitForm project={project.name} projectSlug={project.slug} />
               </div>
             </div>
           </div>

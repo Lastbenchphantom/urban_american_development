@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../services/publicSubmissions";
+import { ConsentFields } from "./ConsentFields";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -15,19 +17,21 @@ const validate = (values) => {
   if (!values.position.trim()) errors.position = "Position applied for is required.";
   if (!values.experience.trim()) errors.experience = "Experience is required.";
   if (!values.message.trim()) errors.message = "Cover letter is required.";
+  if (!values.consent) errors.consent = "Please accept the privacy notice.";
   return errors;
 };
 
 export function CareerApplicationForm({ job }) {
   const [status, setStatus] = useState(null);
-  const [fileName, setFileName] = useState(null);
   const defaults = {
     name: "",
     email: "",
     phone: "",
-    position: job || "",
+    position: job || "General Interest",
     experience: "",
     message: "",
+    consent: false,
+    website: "",
   };
 
   const {
@@ -36,20 +40,18 @@ export function CareerApplicationForm({ job }) {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
+  } = useFormValidation(defaults, validate, async (values) => {
     setStatus({ type: "info", message: "Submitting..." });
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your application has not been transmitted to Urban American Development Company. No file was uploaded or stored.",
+    try {
+      const result = await submitPublicForm("career", {
+        ...values,
+        sourcePage: window.location.pathname,
       });
-    }, 800);
+      setStatus({ type: "success", message: result.message });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
-
-  const handleFileChange = (e) => {
-    if (e.target.files[0]) setFileName(e.target.files[0].name);
-  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
@@ -102,26 +104,11 @@ export function CareerApplicationForm({ job }) {
           error={errors.experience}
         />
       </div>
-      <div className="mb-5">
-        <label htmlFor="ca-resume" className="block text-sm font-medium text-slate-700 mb-1.5">
-          Resume / CV <span className="text-rose-500">*</span>
-        </label>
-        <input
-          id="ca-resume"
-          type="file"
-          accept=".pdf,.doc,.docx"
-          onChange={handleFileChange}
-          className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border file:border-slate-300 file:text-sm file:font-medium file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200"
-        />
-        {fileName && (
-          <p className="mt-2 text-xs text-slate-500">
-            Selected: {fileName}
-          </p>
-        )}
-        <p className="mt-2 text-xs text-slate-500">
-          File selection is UI only in this demo. No file is uploaded or stored.
-        </p>
-      </div>
+      <p className="text-sm text-slate-600">
+        Resume upload is not enabled on this website yet. After submitting your
+        details, email your CV to <a className="font-semibold text-navy-900 underline" href="mailto:hrd@urbanbd.com">hrd@urbanbd.com</a>
+        and include the position title in the subject.
+      </p>
       <Textarea
         id="ca-message"
         label="Cover letter"
@@ -135,6 +122,7 @@ export function CareerApplicationForm({ job }) {
         The previous recruitment notice (deadline August 30, 2018) is expired.
         This is a general interest form only; no current vacancy is confirmed.
       </p>
+      <ConsentFields values={values} onChange={handleChange} error={errors.consent} />
       <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
         {submitting ? "Sending..." : "Submit Application"}
       </Button>
@@ -144,7 +132,9 @@ export function CareerApplicationForm({ job }) {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-rose-50 text-rose-700 border border-rose-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"
