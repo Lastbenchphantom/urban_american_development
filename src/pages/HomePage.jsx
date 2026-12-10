@@ -5,16 +5,20 @@ import { Footer } from "../components/layout/Footer";
 import { SectionHeading } from "../components/ui/SectionHeading";
 import { Button } from "../components/ui/Button";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { PROJECTS } from "../data/projects";
-
-const FEATURED = PROJECTS.filter((p) => p.category === "ongoing").slice(0, 4);
+import { useProjects, useNews } from "../hooks/useCatalogue";
+import { BRANCHES } from "../data/branches";
 
 export function HomePage() {
+  const { data: projects } = useProjects();
+  const { data: news } = useNews();
+  const projectRows = projects || [];
+  const newsRows = news || [];
+  const featured = projectRows.filter((p) => p.category === "ongoing").slice(0, 4);
   const statItems = [
-    { label: "Ongoing Projects", value: "8+" },
-    { label: "Upcoming Projects", value: "4+" },
-    { label: "Handover Projects", value: "2" },
-    { label: "Branch Offices", value: "5" },
+    { label: "Ongoing Projects", value: projectRows.filter((p) => p.category === "ongoing").length },
+    { label: "Upcoming Projects", value: projectRows.filter((p) => p.category === "upcoming").length },
+    { label: "Handover Projects", value: projectRows.filter((p) => p.category === "handover").length },
+    { label: "Branch Offices", value: BRANCHES.length },
   ];
 
   const features = [
@@ -86,7 +90,7 @@ export function HomePage() {
         <Container>
           <SectionHeading title="Featured Projects" subtitle="Ongoing developments" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            {FEATURED.map((p) => (
+            {featured.map((p) => (
               <article
                 key={p.id}
                 className="group rounded-xl border border-slate-200 bg-white overflow-hidden hover:shadow-md transition-shadow"
@@ -264,8 +268,20 @@ export function HomePage() {
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* News items rendered dynamically in NewsPage; here show a compact preview using data */}
-            {null}
+            {newsRows.slice(0, 3).map((article) => (
+              <Link key={article.id} to={`/news/${article.slug}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white hover:shadow-md transition-shadow">
+                {article.image ? (
+                  <img src={article.image} alt={article.imageAlt || article.title} className="h-40 w-full object-cover" loading="lazy" />
+                ) : (
+                  <div className="h-40 bg-slate-100 flex items-center justify-center text-sm text-slate-400">Company update</div>
+                )}
+                <div className="p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-navy-700">{article.category}{article.demonstration ? " · Sample" : ""}</p>
+                  <h3 className="mt-2 font-bold text-navy-950">{article.title}</h3>
+                  <p className="mt-2 text-sm text-slate-600 line-clamp-2">{article.summary}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </Container>
       </section>

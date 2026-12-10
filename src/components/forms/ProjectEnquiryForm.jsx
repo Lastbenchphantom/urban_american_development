@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../services/publicSubmissions";
+import { ConsentFields } from "./ConsentFields";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -13,12 +15,13 @@ const validate = (values) => {
   }
   if (!values.phone.trim()) errors.phone = "Phone number is required.";
   if (!values.project.trim()) errors.project = "Please select a project.";
+  if (!values.consent) errors.consent = "Please accept the privacy notice.";
   return errors;
 };
 
-export function ProjectEnquiryForm({ project }) {
+export function ProjectEnquiryForm({ project, projectSlug }) {
   const [status, setStatus] = useState(null);
-  const defaults = { name: "", email: "", phone: "", project: project || "", message: "" };
+  const defaults = { name: "", email: "", phone: "", project: project || "", message: "", consent: false, website: "" };
 
   const {
     values,
@@ -26,15 +29,18 @@ export function ProjectEnquiryForm({ project }) {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
+  } = useFormValidation(defaults, validate, async (values) => {
     setStatus({ type: "info", message: "Submitting..." });
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your enquiry has not been sent to Urban American Development Company.",
+    try {
+      const result = await submitPublicForm("project_enquiry", {
+        ...values,
+        projectSlug,
+        sourcePage: window.location.pathname,
       });
-    }, 800);
+      setStatus({ type: "success", message: result.message });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
 
   return (
@@ -87,6 +93,7 @@ export function ProjectEnquiryForm({ project }) {
         onChange={handleChange}
         placeholder="Tell us about your requirements (unit type, budget, timeline)"
       />
+      <ConsentFields values={values} onChange={handleChange} error={errors.consent} />
       <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
         {submitting ? "Sending..." : "Send Enquiry"}
       </Button>
@@ -96,7 +103,9 @@ export function ProjectEnquiryForm({ project }) {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-rose-50 text-rose-700 border border-rose-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"

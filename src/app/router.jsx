@@ -17,6 +17,10 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { TermsPage } from "../pages/TermsPage";
 import { SearchPage } from "../pages/SearchPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { AdminLoginPage } from "../admin/pages/AdminLoginPage";
+import { AdminLayout } from "../admin/components/AdminLayout";
+import { AdminDashboardPage } from "../admin/pages/AdminDashboardPage";
+import { AdminSectionPage } from "../admin/pages/AdminSectionPage";
 
 export const router = createBrowserRouter([
   {
@@ -40,6 +44,25 @@ export const router = createBrowserRouter([
       { path: "terms", element: <TermsPage /> },
       { path: "search", element: <SearchPage /> },
       { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+  { path: "/admin/login", element: <AdminLoginPage /> },
+  {
+    path: "/admin",
+    element: <AdminLayout />,
+    children: [
+      { index: true, element: <AdminDashboardPage /> },
+      { path: "projects", element: <AdminSectionPage resource="projects" /> },
+      { path: "leads", element: <AdminSectionPage resource="leads" /> },
+      { path: "units", element: <AdminSectionPage resource="units" /> },
+      { path: "news", element: <AdminSectionPage resource="news" /> },
+      { path: "staff", element: <AdminSectionPage resource="staff" /> },
+      { path: "messages", element: <AdminSectionPage resource="messages" /> },
+      { path: "landowners", element: <AdminSectionPage resource="landowners" /> },
+      { path: "applications", element: <AdminSectionPage resource="applications" /> },
+      { path: "visits", element: <AdminSectionPage resource="visits" /> },
+      { path: "brochures", element: <AdminSectionPage resource="brochures" /> },
+      { path: "activity", element: <AdminSectionPage resource="activity" /> },
     ],
   },
 ]);

@@ -1595,20 +1595,8 @@ create policy site_visits_insert on public.site_visit_requests
 
 create policy site_visits_update on public.site_visit_requests
   for update to authenticated
-  using (
-    public.can_manage_sales()
-    or (
-      public.has_role(array['sales_agent']::public.staff_role[])
-      and (assigned_to = auth.uid() or assigned_to is null)
-    )
-  )
-  with check (
-    public.can_manage_sales()
-    or (
-      public.has_role(array['sales_agent']::public.staff_role[])
-      and assigned_to = auth.uid()
-    )
-  );
+  using (public.can_manage_sales())
+  with check (public.can_manage_sales());
 
 -- Messages, brochures, landowners
 create policy contact_messages_select on public.contact_messages
