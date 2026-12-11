@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Container } from "../components/layout/Container";
 import { Breadcrumbs } from "../components/layout/Breadcrumbs";
@@ -9,6 +9,7 @@ import { PROJECTS, getProjectBySlug } from "../data/projects";
 import { DEMONSTRATION_UNITS } from "../data/apartments";
 import { ApartmentFilters } from "../components/projects/ApartmentFilters";
 import { Search } from "lucide-react";
+import { getSupabase } from "../lib/supabase";
 
 export function ApartmentFinderPage() {
   const [query, setQuery] = useState("");
@@ -17,6 +18,30 @@ export function ApartmentFinderPage() {
   const [sizeMin, setSizeMin] = useState("");
   const [sizeMax, setSizeMax] = useState("");
   const [sort, setSort] = useState("size-asc");
+  const [databaseUnits, setDatabaseUnits] = useState(null);
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.from("units")
+      .select("id,unit_number,block,floor,bedrooms,bathrooms,area_sqft,orientation,price,availability_status,projects!inner(id,name,slug,project_status)")
+      .eq("is_published", true)
+      .eq("projects.is_published", true)
+      .neq("availability_status", "off_market")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) { setDatabaseUnits(null); return; }
+        setDatabaseUnits((data || []).map((u) => ({
+          id: u.id, projectSlug: u.projects.slug, projectName: u.projects.name,
+          type: [u.block, u.unit_number].filter(Boolean).join(" / "),
+          bedrooms: u.bedrooms || 0, sizeSft: Number(u.area_sqft || 0), floor: u.floor || 0,
+          facing: u.orientation || "Not specified", availability: u.availability_status,
+          price: u.price == null ? null : Number(u.price),
+        })));
+      });
+    return () => { active = false; };
+  }, [databaseUnits]);
 
   const allUnits = useMemo(() => {
     const units = [];
@@ -96,7 +121,7 @@ export function ApartmentFinderPage() {
           sort={sort}
           setSort={setSort}
           onReset={onReset}
-          projects={PROJECTS.filter((p) => p.category === "ongoing")}
+          projects={databaseUnits !== null ? [...new Map(databaseUnits.map((u) => [u.projectSlug, { slug: u.projectSlug, name: u.projectName }])).values()] : PROJECTS.filter((p) => p.category === "ongoing")}
         />
 
         <div className="flex justify-between items-end mb-6">
