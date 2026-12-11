@@ -44,6 +44,9 @@ export function ProjectDetailPage() {
           storied: data.total_floors ? `${data.total_floors} Storied` : null,
           units: data.total_apartments ? `${data.total_apartments} apartments` : null,
           facing: data.facing, image: data.cover_image_path,
+          brochure: data.brochure_url, units: data.units_summary || (data.total_apartments ? `${data.total_apartments} apartments` : null),
+          unitSizes: data.unit_sizes_summary, shops: data.shops_summary, shopSizes: data.shop_sizes_summary,
+          parking: data.parking_summary,
           description: data.description || data.short_description,
           statusLabel: data.project_status === "handover" ? "Handover project" : data.project_status === "upcoming" ? "Upcoming project" : "Contact for details",
         });
