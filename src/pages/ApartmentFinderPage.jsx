@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Container } from "../components/layout/Container";
 import { Breadcrumbs } from "../components/layout/Breadcrumbs";
@@ -9,6 +9,7 @@ import { PROJECTS, getProjectBySlug } from "../data/projects";
 import { DEMONSTRATION_UNITS } from "../data/apartments";
 import { ApartmentFilters } from "../components/projects/ApartmentFilters";
 import { Search } from "lucide-react";
+import { getSupabase } from "../lib/supabase";
 
 export function ApartmentFinderPage() {
   const [query, setQuery] = useState("");
@@ -17,8 +18,33 @@ export function ApartmentFinderPage() {
   const [sizeMin, setSizeMin] = useState("");
   const [sizeMax, setSizeMax] = useState("");
   const [sort, setSort] = useState("size-asc");
+  const [databaseUnits, setDatabaseUnits] = useState(null);
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.from("units")
+      .select("id,unit_number,block,floor,bedrooms,bathrooms,area_sqft,orientation,price,availability_status,projects!inner(id,name,slug,project_status)")
+      .eq("is_published", true)
+      .eq("projects.is_published", true)
+      .neq("availability_status", "off_market")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) { setDatabaseUnits(null); return; }
+        setDatabaseUnits((data || []).map((u) => ({
+          id: u.id, projectSlug: u.projects.slug, projectName: u.projects.name,
+          type: [u.block, u.unit_number].filter(Boolean).join(" / "),
+          bedrooms: u.bedrooms || 0, sizeSft: Number(u.area_sqft || 0), floor: u.floor || 0,
+          facing: u.orientation || "Not specified", availability: u.availability_status,
+          price: u.price == null ? null : Number(u.price),
+        })));
+      });
+    return () => { active = false; };
+  }, []);
 
   const allUnits = useMemo(() => {
+    if (databaseUnits !== null) return databaseUnits;
     const units = [];
     for (const slug in DEMONSTRATION_UNITS) {
       const p = getProjectBySlug(slug);
@@ -28,7 +54,7 @@ export function ApartmentFinderPage() {
       }
     }
     return units;
-  }, []);
+  }, [databaseUnits]);
 
   const filtered = useMemo(() => {
     return allUnits
@@ -78,10 +104,9 @@ export function ApartmentFinderPage() {
           align="left"
         />
         <p className="text-slate-600 leading-relaxed mb-10 max-w-2xl">
-          The unit listings below are demonstration content used to make the
-          finder functional. No verified live apartment inventory, prices, or
-          availability are published. Contact our team for current unit
-          availability.
+          {databaseUnits !== null
+            ? "Browse apartments published by our team. Availability and pricing should always be reconfirmed with the sales office."
+            : "The unit listings below are demonstration content. No verified live apartment inventory, prices, or availability are published. Contact our team for current unit availability."}
         </p>
 
         <ApartmentFilters
@@ -96,7 +121,7 @@ export function ApartmentFinderPage() {
           sort={sort}
           setSort={setSort}
           onReset={onReset}
-          projects={PROJECTS.filter((p) => p.category === "ongoing")}
+          projects={databaseUnits !== null ? [...new Map(databaseUnits.map((u) => [u.projectSlug, { slug: u.projectSlug, name: u.projectName }])).values()] : PROJECTS.filter((p) => p.category === "ongoing")}
         />
 
         <div className="flex justify-between items-end mb-6">
@@ -146,11 +171,13 @@ export function ApartmentFinderPage() {
                   </p>
                   <p className="flex items-center gap-2">
                     <span className="text-slate-400">&#127760;</span>
-                    {u.facing} facing
+                    {u.facing} {databaseUnits !== null ? "" : "facing"}
                   </p>
                 </div>
+                {u.availability && <p className="text-xs capitalize text-slate-500">Status: {u.availability.replace("_", " ")}</p>}
+                {u.price != null && <p className="mb-3 text-sm font-semibold text-slate-800">৳{u.price.toLocaleString("en-BD")}</p>}
                 <p className="text-xs text-slate-400 mb-4 uppercase tracking-wider">
-                  Demonstration unit — not verified inventory
+                  {databaseUnits !== null ? "Published inventory · Confirm with sales" : "Demonstration unit — not verified inventory"}
                 </p>
                 <Button asChild variant="outline" size="sm" className="w-full">
                   <Link to={`/projects/${u.projectSlug}`}>

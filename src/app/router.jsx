@@ -17,8 +17,10 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { TermsPage } from "../pages/TermsPage";
 import { SearchPage } from "../pages/SearchPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { AdminPage } from "../pages/AdminPage";
 
 export const router = createBrowserRouter([
+  { path: "/admin", element: <AdminPage /> },
   {
     path: "/",
     element: <RootLayout />,
