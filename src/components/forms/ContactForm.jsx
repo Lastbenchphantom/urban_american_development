@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../lib/publicForms";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -23,6 +24,7 @@ const validate = (values) => {
     errors.email = "Please enter a valid email address.";
   }
   if (!values.phone.trim()) errors.phone = "Phone number is required.";
+  if (!values.consent) errors.consent = "Please confirm that we may use your details to respond.";
   if (!values.topic) errors.topic = "Please select a contact topic.";
   if (!values.message.trim()) errors.message = "Please enter your message.";
   return errors;
@@ -36,6 +38,8 @@ export function ContactForm({ initialValues = {} }) {
     phone: "",
     topic: "",
     message: "",
+    consent: false,
+    website: "",
     ...initialValues,
   };
 
@@ -45,16 +49,14 @@ export function ContactForm({ initialValues = {} }) {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
+  } = useFormValidation(defaults, validate, async (values) => {
     setStatus({ type: "info", message: "Submitting..." });
-    // Simulate async submission
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your information has not been sent to Urban American Development Company.",
-      });
-    }, 800);
+    try {
+      await submitPublicForm({ formType: "contact", ...values });
+      setStatus({ type: "success", message: "Your message has been sent to the Urban American Development team. We will contact you soon." });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
 
   return (
@@ -109,6 +111,12 @@ export function ContactForm({ initialValues = {} }) {
         required
         error={errors.message}
       />
+      <label className="flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" name="consent" checked={values.consent} onChange={handleChange} className="mt-1" />
+        <span>I agree that Urban American Development may use my contact details to respond to this request.</span>
+      </label>
+      {errors.consent && <p className="text-sm text-rose-600">{errors.consent}</p>}
+      <input type="text" name="website" value={values.website} onChange={handleChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
       <Button
         type="submit"
         variant="primary"
@@ -124,7 +132,9 @@ export function ContactForm({ initialValues = {} }) {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-red-50 text-red-800 border border-red-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"
