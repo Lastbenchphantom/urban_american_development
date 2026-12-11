@@ -41,9 +41,10 @@ export function ApartmentFinderPage() {
         })));
       });
     return () => { active = false; };
-  }, [databaseUnits]);
+  }, []);
 
   const allUnits = useMemo(() => {
+    if (databaseUnits !== null) return databaseUnits;
     const units = [];
     for (const slug in DEMONSTRATION_UNITS) {
       const p = getProjectBySlug(slug);
@@ -53,7 +54,7 @@ export function ApartmentFinderPage() {
       }
     }
     return units;
-  }, []);
+  }, [databaseUnits]);
 
   const filtered = useMemo(() => {
     return allUnits
@@ -103,10 +104,9 @@ export function ApartmentFinderPage() {
           align="left"
         />
         <p className="text-slate-600 leading-relaxed mb-10 max-w-2xl">
-          The unit listings below are demonstration content used to make the
-          finder functional. No verified live apartment inventory, prices, or
-          availability are published. Contact our team for current unit
-          availability.
+          {databaseUnits !== null
+            ? "Browse apartments published by our team. Availability and pricing should always be reconfirmed with the sales office."
+            : "The unit listings below are demonstration content. No verified live apartment inventory, prices, or availability are published. Contact our team for current unit availability."}
         </p>
 
         <ApartmentFilters
@@ -171,11 +171,13 @@ export function ApartmentFinderPage() {
                   </p>
                   <p className="flex items-center gap-2">
                     <span className="text-slate-400">&#127760;</span>
-                    {u.facing} facing
+                    {u.facing} {databaseUnits !== null ? "" : "facing"}
                   </p>
                 </div>
+                {u.availability && <p className="text-xs capitalize text-slate-500">Status: {u.availability.replace("_", " ")}</p>}
+                {u.price != null && <p className="mb-3 text-sm font-semibold text-slate-800">৳{u.price.toLocaleString("en-BD")}</p>}
                 <p className="text-xs text-slate-400 mb-4 uppercase tracking-wider">
-                  Demonstration unit — not verified inventory
+                  {databaseUnits !== null ? "Published inventory · Confirm with sales" : "Demonstration unit — not verified inventory"}
                 </p>
                 <Button asChild variant="outline" size="sm" className="w-full">
                   <Link to={`/projects/${u.projectSlug}`}>
