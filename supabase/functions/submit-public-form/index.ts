@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigin = /^https:\/\/(urban-american-development(?:-[a-z0-9-]+)?\.vercel\.app)$/i;
+const allowedOrigin = /^(https?:\/\/(localhost:5173|127\.0\.0\.1:5173)|https:\/\/(urban-american-development(?:-[a-z0-9-]+)?\.vercel\.app))$/i;
 const headersFor = (origin: string) => ({
   "Access-Control-Allow-Origin": origin,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -59,6 +59,7 @@ Deno.serve(async (req: Request) => {
     if ((count ?? 0) >= 5) return reply(origin, { error: "Too many submissions. Please try again later." }, 429);
     const { error: rateError } = await supabase.from("form_rate_limits").insert({ ip_hash: ipHash });
     if (rateError) throw rateError;
+    await supabase.from("form_rate_limits").delete().lt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
 
     let resumePath: string | null = null;
     if (formType === "career" && payload.resumeBase64) {
@@ -84,14 +85,23 @@ Deno.serve(async (req: Request) => {
     const projectValue = clean(payload.project, 180);
     const projectSlug = clean(payload.projectSlug, 180) || projectValue.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     let projectId: string | null = null;
+    let resolvedProjectSlug = projectSlug;
     if (projectSlug) {
-      const { data: project } = await supabase.from("projects").select("id").eq("slug", projectSlug).maybeSingle();
-      projectId = project?.id ?? null;
+      const { data: bySlug } = await supabase.from("projects").select("id,slug").eq("slug", projectSlug).maybeSingle();
+      if (bySlug) {
+        projectId = bySlug.id;
+        resolvedProjectSlug = bySlug.slug;
+      } else if (projectValue) {
+        const { data: byName } = await supabase.from("projects").select("id,slug").eq("name", projectValue).maybeSingle();
+        projectId = byName?.id ?? null;
+        resolvedProjectSlug = byName?.slug ?? projectSlug;
+      }
     }
     const lead = {
       source, status: "new", full_name, email, phone, project_id: projectId,
       topic: clean(payload.topic || payload.landType || payload.position || payload.property, 180) || null,
-      project_slug: projectSlug || null,
+      project_slug: resolvedProjectSlug || null,
+      source_page: clean(payload.sourcePage, 300) || null,
       land_type: clean(payload.landType, 80) || null,
       land_location: clean(payload.location, 240) || null,
       land_area: clean(payload.area, 100) || null,
