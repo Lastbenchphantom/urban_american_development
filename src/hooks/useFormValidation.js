@@ -26,17 +26,22 @@ export function useFormValidation(initialValues, validate, onSubmit) {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     const validationErrors = validate(values);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
-      setSubmitting(false);
       return;
     }
-    setSubmitting(false);
-    onSubmit(values);
+    setSubmitting(true);
+    setStatus(null);
+    try {
+      await onSubmit(values);
+    } catch (error) {
+      setStatus({ type: "error", message: error?.message || "Submission failed. Please try again." });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return {
