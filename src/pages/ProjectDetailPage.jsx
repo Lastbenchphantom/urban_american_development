@@ -27,14 +27,16 @@ const PROJECT_IMAGES = {
 export function ProjectDetailPage() {
   const { slug } = useParams();
   const [databaseProject, setDatabaseProject] = useState(null);
+  const [databaseLookupDone, setDatabaseLookupDone] = useState(false);
   const supabase = getSupabase();
 
   useEffect(() => {
     if (!supabase || !slug) return undefined;
     let active = true;
     supabase.from("projects").select("*").eq("slug", slug).eq("is_published", true).maybeSingle()
-      .then(({ data }) => {
-        if (!active || !data) return;
+      .then(({ data, error }) => {
+        if (!active || error) return;
+        if (!data) { setDatabaseProject(null); setDatabaseLookupDone(true); return; }
         setDatabaseProject({
           id: data.id, slug: data.slug, name: data.name, category: data.project_status,
           location: data.location || data.address, landArea: data.land_area,
@@ -44,11 +46,12 @@ export function ProjectDetailPage() {
           description: data.description || data.short_description,
           statusLabel: data.project_status === "handover" ? "Handover project" : data.project_status === "upcoming" ? "Upcoming project" : "Contact for details",
         });
+        setDatabaseLookupDone(true);
       });
     return () => { active = false; };
   }, [supabase, slug]);
 
-  const project = databaseProject?.slug === slug ? databaseProject : getProjectBySlug(slug || "");
+  const project = databaseLookupDone ? databaseProject : (databaseProject?.slug === slug ? databaseProject : getProjectBySlug(slug || ""));
 
   if (!project) {
     return (
