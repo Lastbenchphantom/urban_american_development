@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { getSupabase } from "../lib/supabase";
 import { ArrowRight, ChevronRight, Building2, Users, Mail, Phone, MapPin } from "lucide-react";
 import { Container } from "../components/layout/Container";
 import { Footer } from "../components/layout/Footer";
@@ -10,6 +12,26 @@ import { PROJECTS } from "../data/projects";
 const FEATURED = PROJECTS.filter((p) => p.category === "ongoing").slice(0, 4);
 
 export function HomePage() {
+  const [featuredProjects, setFeaturedProjects] = useState(FEATURED);
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.from("projects").select("*").eq("is_published", true).eq("featured", true)
+      .order("name").limit(4).then(({ data, error }) => {
+        if (!active || error || !data?.length) return;
+        setFeaturedProjects(data.map((p) => ({
+          id: p.id, slug: p.slug, name: p.name, category: p.project_status,
+          location: p.location || p.address, landArea: p.land_area,
+          storied: p.building_height_label || (p.total_floors ? `${p.total_floors} Storied` : null),
+          units: p.units_summary || (p.total_apartments ? `${p.total_apartments} apartments` : null),
+          image: p.cover_image_path, imageAlt: p.name, description: p.short_description || p.description,
+          statusLabel: p.project_status === "handover" ? "Handover project" : p.project_status === "upcoming" ? "Upcoming project" : "Contact for details",
+        })));
+      });
+    return () => { active = false; };
+  }, []);
   const statItems = [
     { label: "Ongoing Projects", value: "8+" },
     { label: "Upcoming Projects", value: "4+" },
@@ -86,7 +108,7 @@ export function HomePage() {
         <Container>
           <SectionHeading title="Featured Projects" subtitle="Ongoing developments" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
-            {FEATURED.map((p) => (
+            {featuredProjects.map((p) => (
               <article
                 key={p.id}
                 className="group rounded-xl border border-slate-200 bg-white overflow-hidden hover:shadow-md transition-shadow"
