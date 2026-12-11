@@ -117,6 +117,13 @@ export function LandownerForm() {
         Specific land-sharing ratios, returns, or contractual terms are not
         promised here and will be discussed on a case-by-case basis.
       </p>
+      <label className="flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" name="consent" checked={values.consent} onChange={handleChange} className="mt-1" />
+        <span>I agree that Urban American Development may use my contact details to respond to this request.</span>
+      </label>
+      {errors.consent && <p className="text-sm text-rose-600">{errors.consent}</p>}
+      <input type="text" name="website" value={values.website} onChange={handleChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+
       <Button type="submit" variant="primary" size="lg" disabled={submitting} className="w-full">
         {submitting ? "Sending..." : "Submit Enquiry"}
       </Button>
