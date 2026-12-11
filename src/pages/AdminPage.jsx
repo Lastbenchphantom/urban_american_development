@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity, ArrowLeft, Building2, CalendarDays, Check, ChevronDown, CircleAlert,
-  ClipboardList, DoorOpen, FileText, LayoutDashboard, LogOut, Plus, RefreshCw,
+  DoorOpen, LayoutDashboard, LogOut, Plus, RefreshCw,
   Search, Settings2, ShieldCheck, Trash2, Users, X,
 } from "lucide-react";
 import { getSupabase, getSupabaseConfigError } from "../lib/supabase";
