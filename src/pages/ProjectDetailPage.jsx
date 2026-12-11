@@ -1,4 +1,6 @@
 import { useParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { getSupabase } from "../lib/supabase";
 import { Container } from "../components/layout/Container";
 import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
@@ -24,7 +26,29 @@ const PROJECT_IMAGES = {
 
 export function ProjectDetailPage() {
   const { slug } = useParams();
-  const project = getProjectBySlug(slug || "");
+  const [databaseProject, setDatabaseProject] = useState(null);
+  const supabase = getSupabase();
+
+  useEffect(() => {
+    if (!supabase || !slug) return undefined;
+    let active = true;
+    supabase.from("projects").select("*").eq("slug", slug).eq("is_published", true).maybeSingle()
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setDatabaseProject({
+          id: data.id, slug: data.slug, name: data.name, category: data.project_status,
+          location: data.location || data.address, landArea: data.land_area,
+          storied: data.total_floors ? `${data.total_floors} Storied` : null,
+          units: data.total_apartments ? `${data.total_apartments} apartments` : null,
+          facing: data.facing, image: data.cover_image_path,
+          description: data.description || data.short_description,
+          statusLabel: data.project_status === "handover" ? "Handover project" : data.project_status === "upcoming" ? "Upcoming project" : "Contact for details",
+        });
+      });
+    return () => { active = false; };
+  }, [supabase, slug]);
+
+  const project = databaseProject?.slug === slug ? databaseProject : getProjectBySlug(slug || "");
 
   if (!project) {
     return (
@@ -46,7 +70,7 @@ export function ProjectDetailPage() {
     );
   }
 
-  const images = PROJECT_IMAGES[project.slug] || [];
+  const images = project.image ? [{ src: project.image, alt: project.name }] : (PROJECT_IMAGES[project.slug] || []);
   const related = PROJECTS.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 3);
 
   return (
