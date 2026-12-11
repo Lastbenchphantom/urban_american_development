@@ -22,8 +22,8 @@ export function ProjectsPage() {
     supabase.from("projects").select("*").eq("is_published", true).order("featured", { ascending: false }).order("name")
       .then(({ data, error }) => {
         if (!active) return;
-        if (error || !data?.length) { setDatabaseProjects(null); return; }
-        setDatabaseProjects(data.map((p) => ({
+        if (error) { setDatabaseProjects(null); return; }
+        setDatabaseProjects((data || []).map((p) => ({
           id: p.id, slug: p.slug, name: p.name, category: p.project_status,
           location: p.location || p.address, landArea: p.land_area,
           storied: p.total_floors ? `${p.total_floors} Storied` : null,
