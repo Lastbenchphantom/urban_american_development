@@ -33,6 +33,7 @@ export function ProjectDetailPage() {
   useEffect(() => {
     if (!supabase || !slug) return undefined;
     let active = true;
+    setDatabaseLookupDone(false);
     supabase.from("projects").select("*").eq("slug", slug).eq("is_published", true).maybeSingle()
       .then(({ data, error }) => {
         if (!active || error) return;
