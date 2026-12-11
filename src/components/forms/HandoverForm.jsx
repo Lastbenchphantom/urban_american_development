@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../lib/publicForms";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -13,6 +14,7 @@ const validate = (values) => {
     errors.email = "Please enter a valid email address.";
   }
   if (!values.phone.trim()) errors.phone = "Phone number is required.";
+  if (!values.consent) errors.consent = "Please confirm that we may use your details to respond.";
   if (!values.topic.trim()) errors.topic = "Please select a service topic.";
   if (!values.message.trim()) errors.message = "Please describe your request.";
   return errors;
@@ -20,7 +22,7 @@ const validate = (values) => {
 
 export function HandoverForm() {
   const [status, setStatus] = useState(null);
-  const defaults = { name: "", email: "", phone: "", topic: "", property: "", message: "" };
+  const defaults = { name: "", email: "", phone: "", topic: "", property: "", message: "", consent: false, website: "" };
 
   const {
     values,
@@ -28,15 +30,14 @@ export function HandoverForm() {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
+  } = useFormValidation(defaults, validate, async (values) => {
     setStatus({ type: "info", message: "Submitting..." });
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your service request has not been sent to Urban American Development Company.",
-      });
-    }, 800);
+    try {
+      await submitPublicForm({ formType: "handover", ...values });
+      setStatus({ type: "success", message: "Your service request has been submitted. Our team will contact you." });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
 
   const TOPICS = [
@@ -119,7 +120,9 @@ export function HandoverForm() {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-red-50 text-red-800 border border-red-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"
