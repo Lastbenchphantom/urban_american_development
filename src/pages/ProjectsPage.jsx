@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { getSupabase } from "../lib/supabase";
 import { Container } from "../components/layout/Container";
 import { Breadcrumbs } from "../components/layout/Breadcrumbs";
 import { SectionHeading } from "../components/ui/SectionHeading";
@@ -12,16 +13,40 @@ import { Search } from "lucide-react";
 export function ProjectsPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [databaseProjects, setDatabaseProjects] = useState(null);
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase) return undefined;
+    let active = true;
+    supabase.from("projects").select("*").eq("is_published", true).order("featured", { ascending: false }).order("name")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data?.length) { setDatabaseProjects(null); return; }
+        setDatabaseProjects(data.map((p) => ({
+          id: p.id, slug: p.slug, name: p.name, category: p.project_status,
+          location: p.location || p.address, landArea: p.land_area,
+          storied: p.total_floors ? `${p.total_floors} Storied` : null,
+          units: p.total_apartments ? `${p.total_apartments} apartments` : null,
+          image: p.cover_image_path, imageAlt: p.name, brochure: null,
+          description: p.short_description || p.description,
+          statusLabel: p.project_status === "handover" ? "Handover project" : p.project_status === "upcoming" ? "Upcoming project" : "Contact for details",
+        })));
+      });
+    return () => { active = false; };
+  }, []);
+
+  const catalogue = databaseProjects || PROJECTS;
 
   const filtered = useMemo(() => {
-    return PROJECTS.filter((p) => {
+    return catalogue.filter((p) => {
       const matchQuery =
         p.name.toLowerCase().includes(query.toLowerCase()) ||
         (p.location || "").toLowerCase().includes(query.toLowerCase());
       const matchCat = !category || p.category === category;
       return matchQuery && matchCat;
     });
-  }, [query, category]);
+  }, [query, category, catalogue]);
 
   const onReset = () => {
     setQuery("");
