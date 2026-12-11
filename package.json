@@ -9,8 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test tests",
-    "import:data": "node scripts/import-existing-data.mjs",
-    "write:seed": "node scripts/import-existing-data.mjs --write-sql"
+    "import:data": "node scripts/import-existing-data.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
