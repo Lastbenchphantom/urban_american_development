@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { submitPublicForm } from "../../lib/publicForms";
 import { useFormValidation } from "../../hooks/useFormValidation";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
@@ -12,6 +13,7 @@ const validate = (values) => {
     errors.email = "Please enter a valid email address.";
   }
   if (!values.phone.trim()) errors.phone = "Phone number is required.";
+  if (!values.consent) errors.consent = "Please confirm that we may use your details to respond.";
   if (!values.position.trim()) errors.position = "Position applied for is required.";
   if (!values.experience.trim()) errors.experience = "Experience is required.";
   if (!values.message.trim()) errors.message = "Cover letter is required.";
@@ -21,6 +23,7 @@ const validate = (values) => {
 export function CareerApplicationForm({ job }) {
   const [status, setStatus] = useState(null);
   const [fileName, setFileName] = useState(null);
+  const [resumeFile, setResumeFile] = useState(null);
   const defaults = {
     name: "",
     email: "",
@@ -28,6 +31,8 @@ export function CareerApplicationForm({ job }) {
     position: job || "",
     experience: "",
     message: "",
+    consent: false,
+    website: "",
   };
 
   const {
@@ -36,19 +41,38 @@ export function CareerApplicationForm({ job }) {
     submitting,
     handleChange,
     handleSubmit,
-  } = useFormValidation(defaults, validate, () => {
-    setStatus({ type: "info", message: "Submitting..." });
-    setTimeout(() => {
-      setStatus({
-        type: "info",
-        message:
-          "This is a frontend demonstration. Your application has not been transmitted to Urban American Development Company. No file was uploaded or stored.",
-      });
-    }, 800);
+  } = useFormValidation(defaults, validate, async (values) => {
+    setStatus({ type: "info", message: "Submitting application..." });
+    let resumeBase64 = "";
+    if (resumeFile) {
+      const bytes = new Uint8Array(await resumeFile.arrayBuffer());
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      resumeBase64 = btoa(binary);
+    }
+    try {
+      const result = await submitPublicForm({ formType: "career", ...values, resumeFileName: resumeFile?.name || "", resumeBase64 });
+      setStatus({ type: "success", message: result.resumeUploaded ? "Your application and CV have been submitted." : "Your application has been submitted. No CV file was attached." });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+    }
   });
 
   const handleFileChange = (e) => {
-    if (e.target.files[0]) setFileName(e.target.files[0].name);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setStatus({ type: "error", message: "Resume must be smaller than 5 MB." });
+      e.target.value = "";
+      return;
+    }
+    if (!/\\.(pdf|doc|docx)$/i.test(file.name)) {
+      setStatus({ type: "error", message: "Please select a PDF, DOC or DOCX resume." });
+      e.target.value = "";
+      return;
+    }
+    setResumeFile(file);
+    setFileName(file.name);
   };
 
   return (
@@ -119,7 +143,7 @@ export function CareerApplicationForm({ job }) {
           </p>
         )}
         <p className="mt-2 text-xs text-slate-500">
-          File selection is UI only in this demo. No file is uploaded or stored.
+          PDF, DOC and DOCX files up to 5 MB are uploaded privately with your application.
         </p>
       </div>
       <Textarea
@@ -144,7 +168,9 @@ export function CareerApplicationForm({ job }) {
             "rounded-lg p-4 text-sm",
             status.type === "success"
               ? "bg-green-50 text-green-800 border border-green-100"
-              : "bg-amber-50 text-amber-800 border border-amber-100",
+              : status.type === "error"
+                ? "bg-red-50 text-red-800 border border-red-100"
+                : "bg-amber-50 text-amber-800 border border-amber-100",
           ].join(" ")}
           role="status"
           aria-live="polite"
