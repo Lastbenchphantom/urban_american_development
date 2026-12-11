@@ -66,7 +66,7 @@ export function CareerApplicationForm({ job }) {
       e.target.value = "";
       return;
     }
-    if (!/\\.(pdf|doc|docx)$/i.test(file.name)) {
+    if (!/\.(pdf|doc|docx)$/i.test(file.name)) {
       setStatus({ type: "error", message: "Please select a PDF, DOC or DOCX resume." });
       e.target.value = "";
       return;
